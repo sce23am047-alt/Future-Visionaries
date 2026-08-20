@@ -202,13 +202,13 @@
   <!-- ==========================================
        3. A-FRAME SCENE
        ========================================== -->
-  <a-scene fog="type: exponential; color: #a9c6cc; density: 0.013" renderer="antialias: true; colorManagement: true">
+  <a-scene fog="type: exponential; color: #a9c6cc; density: 0.013" renderer="antialias: true; colorManagement: true" shadow="type: pcfsoft" webxr="referenceSpaceType: local-floor; requiredFeatures: local-floor; optionalFeatures: hit-test, dom-overlay; overlayElement: #landing-screen">
     
     <a-assets></a-assets>
 
     <!-- Sun and Atmosphere Lighting -->
     <a-entity light="type: ambient; color: #9bbcd4; intensity: 0.6"></a-entity>
-    <a-entity light="type: directional; color: #fff5e0; intensity: 0.95; castShadow: false" position="25 45 -20"></a-entity>
+    <a-entity light="type: directional; color: #fff5e0; intensity: 0.95; castShadow: true; shadowMapHeight: 1024; shadowMapWidth: 1024; shadowCameraLeft: -35; shadowCameraRight: 35; shadowCameraTop: 35; shadowCameraBottom: -35; shadowBias: -0.0005" position="25 45 -20"></a-entity>
     
     <!-- Soft sky dome representing peaceful early morning gradient -->
     <a-sky color="#a9c6cc"></a-sky>
@@ -218,7 +218,7 @@
          ========================================== -->
     
     <!-- Terrain: Grassy floor plane with custom grass texture component -->
-    <a-circle id="terrain" class="teleportable" radius="100" rotation="-90 0 0" position="0 0 0" material="color: #27402f; shader: flat" procedural-ground></a-circle>
+    <a-circle id="terrain" class="teleportable" radius="100" rotation="-90 0 0" position="0 0 0" material="color: #27402f; shader: flat" procedural-ground shadow="receive: true"></a-circle>
 
     <!-- Distant Mountains (Slate low-poly formations wrapping the scene) -->
     <a-entity id="mountains">
@@ -234,9 +234,9 @@
 
     <!-- Waterfall Cliff Structure (Origin of river & waterfall) -->
     <a-entity id="waterfall-cliff" position="-46 0 -46">
-      <a-dodecahedron position="0 4 0" radius="9" color="#3c4144" scale="1.4 1.8 1.4" material="roughness: 0.9"></a-dodecahedron>
-      <a-dodecahedron position="-1.5 11 -1.5" radius="7.5" color="#313538" scale="1.3 1.6 1.3" material="roughness: 0.95"></a-dodecahedron>
-      <a-dodecahedron position="-3 17 -3" radius="6" color="#272a2c" scale="1.2 1.4 1.2" material="roughness: 1"></a-dodecahedron>
+      <a-dodecahedron position="0 4 0" radius="9" color="#3c4144" scale="1.4 1.8 1.4" material="roughness: 0.9" shadow="cast: true; receive: true"></a-dodecahedron>
+      <a-dodecahedron position="-1.5 11 -1.5" radius="7.5" color="#313538" scale="1.3 1.6 1.3" material="roughness: 0.95" shadow="cast: true; receive: true"></a-dodecahedron>
+      <a-dodecahedron position="-3 17 -3" radius="6" color="#272a2c" scale="1.2 1.4 1.2" material="roughness: 1" shadow="cast: true; receive: true"></a-dodecahedron>
     </a-entity>
 
     <!-- River Water Mesh (Formed of circles and rectangles flowing diagonally) -->
@@ -264,7 +264,7 @@
          ========================================== -->
 
     <!-- Interactive Stag (Deer) -->
-    <a-entity class="deer" position="5 0 -6" rotation="0 -45 0" deer-behavior class="interactive">
+    <a-entity id="deer" position="5 0 -6" rotation="0 -45 0" deer-behavior class="interactive" shadow="cast: true; receive: true">
       <a-entity class="body-group" position="0 0.8 0">
         <a-box class="deer-torso" width="0.48" height="0.48" depth="1.15" color="#8c5835" material="roughness: 0.9"></a-box>
         
@@ -331,7 +331,7 @@
     </a-entity>
 
     <!-- New Doe (Female Deer, spawns in a different forest glade) -->
-    <a-entity class="doe" position="-8 0 -11" rotation="0 135 0" deer-behavior class="interactive">
+    <a-entity id="doe" position="-8 0 -11" rotation="0 135 0" deer-behavior class="interactive" shadow="cast: true; receive: true">
       <a-entity class="body-group" position="0 0.8 0">
         <a-box class="doe-torso" width="0.45" height="0.45" depth="1.05" color="#9e663e" material="roughness: 0.9"></a-box>
         
@@ -794,6 +794,45 @@
           }
         });
       }
+    });
+
+    // AR/VR Mode Environment Transition Listeners
+    sceneEl.addEventListener('enter-vr', () => {
+      // Fade instructions overlay in immersive modes
+      instructionsOverlay.style.display = 'none';
+      
+      if (sceneEl.is('ar-mode')) {
+        console.log("NatureVerse: Entering AR mode! Adjusting environment for overlay...");
+        // Hide large background elements to blend nature entities with physical room
+        const sky = document.querySelector('a-sky');
+        const terrain = document.getElementById('terrain');
+        const mountains = document.getElementById('mountains');
+        const cliff = document.getElementById('waterfall-cliff');
+        
+        if (sky) sky.setAttribute('visible', false);
+        if (terrain) terrain.setAttribute('visible', false);
+        if (mountains) mountains.setAttribute('visible', false);
+        if (cliff) cliff.setAttribute('visible', false);
+      } else {
+        console.log("NatureVerse: Entering VR mode!");
+      }
+    });
+
+    sceneEl.addEventListener('exit-vr', () => {
+      console.log("NatureVerse: Exited VR/AR mode.");
+      // Restore large background elements
+      const sky = document.querySelector('a-sky');
+      const terrain = document.getElementById('terrain');
+      const mountains = document.getElementById('mountains');
+      const cliff = document.getElementById('waterfall-cliff');
+      
+      if (sky) sky.setAttribute('visible', true);
+      if (terrain) terrain.setAttribute('visible', true);
+      if (mountains) mountains.setAttribute('visible', true);
+      if (cliff) cliff.setAttribute('visible', true);
+      
+      // Re-show desktop instructions if on desktop fallback
+      instructionsOverlay.style.display = 'block';
     });
 
     // Web Audio listener position tracking component.
@@ -1337,6 +1376,7 @@
         trunk.setAttribute('color', '#503525'); 
         trunk.setAttribute('position', `0 ${height / 2} 0`);
         trunk.setAttribute('material', 'roughness: 0.95');
+        trunk.setAttribute('shadow', 'cast: true; receive: true');
         treeRig.appendChild(trunk);
         
         if (type === 'pine') {
@@ -1349,6 +1389,7 @@
             cone.setAttribute('color', '#1b3425'); 
             cone.setAttribute('position', `0 ${height * 0.55 + j * 1.3} 0`);
             cone.setAttribute('material', 'roughness: 0.9');
+            cone.setAttribute('shadow', 'cast: true; receive: true');
             treeRig.appendChild(cone);
           }
         } else if (type === 'broadleaf') {
@@ -1365,6 +1406,7 @@
             leaf.setAttribute('color', leafColor);
             leaf.setAttribute('position', pos);
             leaf.setAttribute('material', 'roughness: 0.95');
+            leaf.setAttribute('shadow', 'cast: true; receive: true');
             leavesGroup.appendChild(leaf);
           });
           treeRig.appendChild(leavesGroup);
@@ -1382,6 +1424,7 @@
             leafSphere.setAttribute('color', color);
             leafSphere.setAttribute('position', pos);
             leafSphere.setAttribute('material', 'roughness: 0.95');
+            leafSphere.setAttribute('shadow', 'cast: true; receive: true');
             blossomGroup.appendChild(leafSphere);
           });
           treeRig.appendChild(blossomGroup);
@@ -1413,6 +1456,7 @@
           rock.setAttribute('position', `${rx} ${size / 2 - 0.4} ${rz}`);
           rock.setAttribute('rotation', `${Math.random() * 360} ${Math.random() * 360} ${Math.random() * 360}`);
           rock.setAttribute('material', 'roughness: 0.9');
+          rock.setAttribute('shadow', 'cast: true; receive: true');
           scene.appendChild(rock);
         }
       },
@@ -1425,6 +1469,7 @@
         rock.setAttribute('position', `${x} ${size / 2 - 0.2} ${z}`);
         rock.setAttribute('rotation', `${Math.random() * 360} ${Math.random() * 360} ${Math.random() * 360}`);
         rock.setAttribute('material', 'roughness: 0.95');
+        rock.setAttribute('shadow', 'cast: true; receive: true');
         scene.appendChild(rock);
       },
       
